@@ -222,7 +222,7 @@ def main() -> None:
         except zipfile.BadZipFile:
             hata(f"{npupd_ad} geçerli bir paket (zip) değil.")
 
-    # Sürüm numarası: etiket (v öneki atılır) > npupd VERSION > mevcut manifest
+    # Sürüm numarası: etiket (v öneki atılır) > npupd VERSION > mevcut manifest > sürüm başlığı
     surum = ""
     t = tag[1:] if tag[:1] in ("v", "V") else tag
     if re.fullmatch(r"\d+(\.\d+)*", t):
@@ -231,6 +231,13 @@ def main() -> None:
         surum = ver
     elif eski and str(eski.get("surum", "")).strip():
         surum = str(eski["surum"]).strip()
+    if not surum:  # son çare: sürüm başlığı, örn. "NormPanel 6.5.9"
+        try:
+            baslik = json.loads(gh("release", "view", tag, "-R", REPO, "--json", "name")).get("name") or ""
+            mm = re.search(r"\d+(?:\.\d+)+", baslik)
+            surum = mm.group(0) if mm else ""
+        except Exception:
+            surum = ""
     if not surum:
         hata("Sürüm numarası bulunamadı. Etiketi 'v6.5.9' gibi verin.")
     print(f"Sürüm: {surum}")
